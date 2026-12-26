@@ -835,7 +835,8 @@ panelview <- function(data, # a data frame (long-form)
     
     if (dim(data)[1] != TT*N) { # unbalanced panel
         data[,index.id] <- as.numeric(as.factor(data[,index.id])) 
-        data[,index.time] <- as.numeric(as.factor(data[,index.time])) 
+        ## position on the full time axis: the selected units may all miss a period
+        data[,index.time] <- match(data[,index.time], raw.time)
 
         if (!is.null(Yname)) {
             Y <- matrix(NA, TT, N)
@@ -872,7 +873,7 @@ panelview <- function(data, # a data frame (long-form)
     }
     else { # leave.gap == 1: balanced panel
         data[,index.id] <- as.numeric(as.factor(data[,index.id]))
-        data[,index.time] <- as.numeric(as.factor(data[,index.time]))
+        data[,index.time] <- match(data[,index.time], raw.time)
 
         M <- matrix(0, TT, N)
         for (i in 1:dim(data)[1]) {

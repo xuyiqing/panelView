@@ -1,3 +1,18 @@
+# panelView 1.3.3
+
+## Bug fixes (#13)
+
+* Plots of units chosen with `id` or `show.id` no longer shift to earlier dates
+  when all chosen units miss the same periods.
+* `type = "bivariate"` averages the treatment over observed units only. With
+  missing rows, the treatment line changes; the outcome line does not.
+* `panelview(1 ~ D, ...)` now shows the treatment. `1 ~ X` with
+  `type = "missing"` or `ignore.treat = TRUE` shows the missing values of `X`.
+* `xlim` works with `type = "treat"` and `type = "missing"`.
+* The time variable can be a factor. Text levels keep their level order.
+* The help page now matches the code on `treat.type` (continuous above 5
+  values) and `axis.lab` (`"off"`, not `"none"`).
+
 # panelView 1.3.2
 
 * Outcome plots: treated overlay no longer spans control intervals within a reversal unit.

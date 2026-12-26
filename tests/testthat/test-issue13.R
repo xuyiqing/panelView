@@ -167,3 +167,34 @@ test_that("factor time with text levels follows the level order", {
     p <- pv(Y ~ D, data = d, index = c("id", "m"), xlim = c(2, 4))
     expect_equal(x_labels(p), month.abb[2:4])
 })
+
+# --- help page ---------------------------------------------------------------
+
+test_that("the documented treat.type cutoff and axis.lab values hold", {
+    mk <- function(k) {
+        d <- expand.grid(time = 1:10, id = 1:30)
+        d$D <- (d$id + d$time) %% k
+        d$Y <- d$id + d$time
+        d
+    }
+    is_cont <- function(k, ...) {
+        pdf(NULL)
+        on.exit(dev.off())
+        out <- utils::capture.output(suppressMessages(
+            panelview(Y ~ D, data = mk(k), index = c("id", "time"), ...)))
+        any(grepl("Continuous treatment", out))
+    }
+    expect_false(is_cont(5))
+    expect_true(is_cont(6))
+    expect_false(is_cont(4, treat.type = "discrete"))
+    expect_true(is_cont(5, treat.type = "discrete"))
+    expect_no_error(pv(Y ~ D, data = simdata, index = c("id", "time"), axis.lab = "off"))
+})
+
+test_that("the help page states the coded treat.type cutoff and axis.lab values", {
+    rd <- tools::Rd_db("panelView")[["panelView.Rd"]]
+    txt <- gsub("\\s+", " ", paste(utils::capture.output(tools::Rd2txt(rd)), collapse = " "))
+    expect_match(txt, "bigger than 5", fixed = TRUE)
+    expect_no_match(txt, "none\\W*: no labels")
+    expect_match(txt, "off\\W*: no labels")
+})

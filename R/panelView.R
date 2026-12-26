@@ -461,9 +461,18 @@ panelview <- function(data, # a data frame (long-form)
         return(.pv_plot_graph(s))
     }
 
-    ## factor time: use the numbers if the levels are numbers
+    ## factor time: use the numbers if the levels are numbers; otherwise use
+    ## the order of the levels and keep their text for the axis
+    time.text <- NULL
     if (is.factor(data[,index.time])) {
-        data[,index.time] <- as.numeric(as.character(data[,index.time]))
+        time.f <- droplevels(data[,index.time])
+        time.num <- suppressWarnings(as.numeric(levels(time.f)))
+        if (anyNA(time.num)) {
+            time.text <- levels(time.f)
+            data[,index.time] <- as.integer(time.f)
+        } else {
+            data[,index.time] <- time.num[time.f]
+        }
     }
 
     # sort data
@@ -691,6 +700,10 @@ panelview <- function(data, # a data frame (long-form)
     raw.time <- sort(unique(data[,index[2]]))
     N <- length(raw.id)
     TT <- length(raw.time)
+    time.code <- raw.time ## time values as stored in the data
+    if (!is.null(time.text)) {
+        raw.time <- time.text[raw.time]
+    }
 
     ## sample column alignment. Panel internals will index columns by
     ## sort(unique(unit_id)) (factor-level order). If the supplied sample
@@ -824,7 +837,7 @@ panelview <- function(data, # a data frame (long-form)
     if (dim(data)[1] != TT*N) { # unbalanced panel
         data[,index.id] <- as.numeric(as.factor(data[,index.id])) 
         ## position on the full time axis: the selected units may all miss a period
-        data[,index.time] <- match(data[,index.time], raw.time)
+        data[,index.time] <- match(data[,index.time], time.code)
 
         if (!is.null(Yname)) {
             Y <- matrix(NA, TT, N)
@@ -861,7 +874,7 @@ panelview <- function(data, # a data frame (long-form)
     }
     else { # leave.gap == 1: balanced panel
         data[,index.id] <- as.numeric(as.factor(data[,index.id]))
-        data[,index.time] <- match(data[,index.time], raw.time)
+        data[,index.time] <- match(data[,index.time], time.code)
 
         M <- matrix(0, TT, N)
         for (i in 1:dim(data)[1]) {

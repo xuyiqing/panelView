@@ -147,3 +147,23 @@ test_that("factor time gives the same plot as numeric time", {
         }
     }
 })
+
+test_that("factor time with text levels follows the level order", {
+    d <- expand.grid(time = 1:6, id = 1:8)
+    set.seed(3)
+    d$D <- as.integer(d$id > 4 & d$time > 3 + d$id %% 2)
+    d$Y <- rnorm(nrow(d))
+    d$m <- factor(month.abb[d$time], levels = month.abb) # Jul to Dec are unused
+    h <- d[-c(3, 20, 33), ]
+    for (x in list(d, h)) for (ty in c("treat", "missing", "outcome", "bivariate")) {
+        a <- pv(Y ~ D, data = x, index = c("id", "time"), type = ty)
+        b <- pv(Y ~ D, data = x, index = c("id", "m"), type = ty)
+        expect_equal(b$data, a$data)
+        expect_equal(x_labels(b), month.abb[1:6])
+    }
+    a <- pv(Y ~ D, data = h, index = c("id", "time"), type = "outcome", by.cohort = TRUE)
+    b <- pv(Y ~ D, data = h, index = c("id", "m"), type = "outcome", by.cohort = TRUE)
+    expect_equal(b$data, a$data)
+    p <- pv(Y ~ D, data = d, index = c("id", "m"), xlim = c(2, 4))
+    expect_equal(x_labels(p), month.abb[2:4])
+})

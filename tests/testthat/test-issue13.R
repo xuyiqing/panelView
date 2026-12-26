@@ -130,3 +130,20 @@ test_that("xlim: one period, by.timing, and an empty window", {
     expect_equal(cells(p, "1"), sum(simdata$D[simdata$time == 12]))
     expect_error(pv(Y ~ D, data = simdata, index = ix, xlim = c(500, 600)), "xlim")
 })
+
+# --- factor time -----------------------------------------------------------
+
+test_that("factor time gives the same plot as numeric time", {
+    set.seed(11)
+    u <- simdata[-sample(nrow(simdata), 60), ]
+    for (d in list(simdata, u)) {
+        d$f <- factor(d$time)
+        d$f2 <- factor(d$time, levels = c(0, sort(unique(d$time)), 9999))
+        for (ty in c("treat", "missing", "outcome", "bivariate")) for (v in c("f", "f2")) {
+            a <- pv(Y ~ D, data = d, index = c("id", "time"), type = ty)
+            b <- pv(Y ~ D, data = d, index = c("id", v), type = ty)
+            expect_equal(b$data, a$data)
+            expect_equal(x_labels(b), x_labels(a))
+        }
+    }
+})

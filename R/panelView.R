@@ -461,6 +461,11 @@ panelview <- function(data, # a data frame (long-form)
         return(.pv_plot_graph(s))
     }
 
+    ## factor time: use the numbers if the levels are numbers
+    if (is.factor(data[,index.time])) {
+        data[,index.time] <- as.numeric(as.character(data[,index.time]))
+    }
+
     # sort data
     data <- data[order(data[,index.id], data[,index.time]), ]
 

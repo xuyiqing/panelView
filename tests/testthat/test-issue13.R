@@ -47,3 +47,26 @@ test_that("outcome plot of a subset draws Y at its own dates", {
     expect_equal(co$outcome[order(co$id, co$time)], want$Y)
     expect_equal(sort(co$time), sort(want$time))
 })
+
+# --- bivariate: mean D over observed units ------------------------------
+
+test_that("bivariate mean of D is over observed units", {
+    set.seed(21)
+    h <- turnout[-sample(nrow(turnout), 150), ]
+    for (gap in c(FALSE, TRUE)) {
+        p <- pv(turnout ~ policy_edr, data = h, index = c("abb", "year"),
+                type = "bivariate", leave.gap = gap)
+        expect_equal(p$data$treatment, as.numeric(tapply(h$policy_edr, h$year, mean)))
+        expect_equal(p$data$outcome, as.numeric(tapply(h$turnout, h$year, mean)))
+    }
+})
+
+test_that("bivariate runs when the mean of D is flat over observed units", {
+    d <- expand.grid(time = 1:8, id = 1:6)
+    d$D <- as.integer(d$id > 3)
+    d$Y <- d$time + d$id
+    d <- d[!(d$id == 5 & d$time < 3), ]
+    p <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate", id = 5)
+    expect_equal(p$data$time, 3:8)
+    expect_equal(p$data$treatment, rep(1, 6))
+})

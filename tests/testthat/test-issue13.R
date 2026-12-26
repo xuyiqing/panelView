@@ -95,3 +95,13 @@ test_that("1 ~ 1 still runs", {
     expect_equal(cells(pv(1 ~ 1, data = simdata, index = c("id", "time")), "-1"),
                  nrow(simdata))
 })
+
+test_that("1 ~ X shows missing values of X instead of stopping", {
+    d <- simdata
+    d$X1 <- d$Y
+    d$X1[40:44] <- NA
+    ix <- c("id", "time")
+    expect_equal(cells(pv(1 ~ X1, data = d, index = ix, type = "missing"), "-200"), 5)
+    expect_equal(cells(pv(1 ~ X1, data = d, index = ix, ignore.treat = TRUE), "-200"), 5)
+    expect_equal(cells(pv(1 ~ X1 + D, data = d, index = ix, ignore.treat = TRUE), "-200"), 5)
+})

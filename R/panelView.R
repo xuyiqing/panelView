@@ -364,31 +364,12 @@ panelview <- function(data, # a data frame (long-form)
             ## treatment indicator and covariates
             if (length(varnames) == 0) { # 1 ~ 1
                 D <- X <- NULL
-            } else if (length(varnames) == 1) { # 1 ~ D/X
-                if (ignore.treat == 0) { # 1 ~ D
-                    D <- varnames[1]
-                    X <- NULL
-                } else { # 1 ~ X
-                    stop("formula form not allowed")
-                }
-                # 1 ~ variable, type(miss): not allowed
-                if (type == "missing") {
-                    stop("formula form not allowed")
-                }
-            } else if (length(varnames) == 2) { ## 1 ~ D + X
-                if (ignore.treat == 0) { # 1 ~ D + X
-                    D <- varnames[1]
-                    X <- varnames[2]
-                } else { # 1 ~ X
-                    stop("formula form not allowed")
-                }   
-            } else { # length(varnames) > 2
-                if (ignore.treat == 0) {
-                    D <- varnames[1]
-                    X <- varnames[2:length(varnames)]
-                } else {
-                    stop("formula form not allowed")
-                }
+            } else if (ignore.treat == 0) { # 1 ~ D, 1 ~ D + X
+                D <- varnames[1]
+                X <- if (length(varnames) > 1) varnames[-1] else NULL
+            } else { # 1 ~ X
+                D <- NULL
+                X <- varnames
             }
         }
     

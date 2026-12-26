@@ -358,11 +358,13 @@ panelview <- function(data, # a data frame (long-form)
                 }
             }
         }
-        else if (is.numeric(Y) == TRUE) { # Y is a number
+        else { # Y is a number
             ## outcome
             Y <- NULL
             ## treatment indicator and covariates
-            if (length(varnames) == 1) { # 1 ~ D/X
+            if (length(varnames) == 0) { # 1 ~ 1
+                D <- X <- NULL
+            } else if (length(varnames) == 1) { # 1 ~ D/X
                 if (ignore.treat == 0) { # 1 ~ D
                     D <- varnames[1]
                     X <- NULL

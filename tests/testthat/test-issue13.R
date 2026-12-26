@@ -70,3 +70,28 @@ test_that("bivariate runs when the mean of D is flat over observed units", {
     expect_equal(p$data$time, 3:8)
     expect_equal(p$data$treatment, rep(1, 6))
 })
+
+# --- 1 ~ D ---------------------------------------------------------------
+
+test_that("1 ~ D draws the same plot as D =", {
+    a <- pv(1 ~ policy_edr, data = turnout, index = c("abb", "year"))
+    b <- pv(D = "policy_edr", data = turnout, index = c("abb", "year"))
+    expect_equal(cells(a, "1"), sum(turnout$policy_edr))
+    expect_equal(a$data, b$data)
+    expect_equal(cells(pv(1 ~ D, data = simdata, index = c("id", "time")), "1"),
+                 sum(simdata$D))
+})
+
+test_that("1 ~ D + X shows missing values of all variables", {
+    d <- simdata
+    d$X1 <- d$Y
+    d$D[3:5] <- NA
+    d$X1[40:44] <- NA
+    p <- pv(1 ~ D + X1, data = d, index = c("id", "time"), type = "missing")
+    expect_equal(cells(p, "-200"), 8)
+})
+
+test_that("1 ~ 1 still runs", {
+    expect_equal(cells(pv(1 ~ 1, data = simdata, index = c("id", "time")), "-1"),
+                 nrow(simdata))
+})

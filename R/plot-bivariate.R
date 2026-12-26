@@ -109,6 +109,9 @@
                 geom_yc <- geom_point(aes(y=outcome, x=time, color=ylab))
             }
 
+            ## D is 0 in unobserved cells: average it over observed units, as Y is
+            data$treatment[c(I[show,]) == 0] <- NA
+
             data.means <- aggregate(data[, 2:3], list(data$time), mean, na.rm = TRUE)
 
             colnames(data.means) <- c("time","outcome","treatment")
@@ -128,8 +131,14 @@
             if (is.null(ylim) == TRUE) {
                 ylim <- c(min(data.means$outcome, na.rm = TRUE),max(data.means$outcome, na.rm = TRUE))
 
+                ## range of the treatment axis; a flat line needs a range too
+                D.range <- range(data.means$treatment, na.rm = TRUE)
+                if (D.range[1] == D.range[2]) {
+                    D.range <- if (D.range[1] == 0) c(0, 1) else range(0, D.range)
+                }
+
                 coeff <- as.numeric(solve(
-                a=matrix(c(1,max(data.means$treatment, na.rm = TRUE),1,min(data.means$treatment, na.rm = TRUE)),nrow=2,ncol=2,byrow=TRUE),
+                a=matrix(c(1,D.range[2],1,D.range[1]),nrow=2,ncol=2,byrow=TRUE),
                 b=matrix(c(max(data.means$outcome, na.rm = TRUE),min(data.means$outcome, na.rm = TRUE)),ncol=1)))
             }
             else {

@@ -358,35 +358,18 @@ panelview <- function(data, # a data frame (long-form)
                 }
             }
         }
-        else if (is.numeric(Y) == TRUE) { # Y is a number
+        else { # Y is a number
             ## outcome
             Y <- NULL
             ## treatment indicator and covariates
-            if (length(varnames) == 1) { # 1 ~ D/X
-                if (ignore.treat == 0) { # 1 ~ D
-                    D <- varnames[1]
-                    X <- NULL
-                } else { # 1 ~ X
-                    stop("formula form not allowed")
-                }
-                # 1 ~ variable, type(miss): not allowed
-                if (type == "missing") {
-                    stop("formula form not allowed")
-                }
-            } else if (length(varnames) == 2) { ## 1 ~ D + X
-                if (ignore.treat == 0) { # 1 ~ D + X
-                    D <- varnames[1]
-                    X <- varnames[2]
-                } else { # 1 ~ X
-                    stop("formula form not allowed")
-                }   
-            } else { # length(varnames) > 2
-                if (ignore.treat == 0) {
-                    D <- varnames[1]
-                    X <- varnames[2:length(varnames)]
-                } else {
-                    stop("formula form not allowed")
-                }
+            if (length(varnames) == 0) { # 1 ~ 1
+                D <- X <- NULL
+            } else if (ignore.treat == 0) { # 1 ~ D, 1 ~ D + X
+                D <- varnames[1]
+                X <- if (length(varnames) > 1) varnames[-1] else NULL
+            } else { # 1 ~ X
+                D <- NULL
+                X <- varnames
             }
         }
     
@@ -476,6 +459,20 @@ panelview <- function(data, # a data frame (long-form)
         s$index_names <- index
         s$data <- data
         return(.pv_plot_graph(s))
+    }
+
+    ## factor time: use the numbers if the levels are numbers; otherwise use
+    ## the order of the levels and keep their text for the axis
+    time.text <- NULL
+    if (is.factor(data[,index.time])) {
+        time.f <- droplevels(data[,index.time])
+        time.num <- suppressWarnings(as.numeric(levels(time.f)))
+        if (anyNA(time.num)) {
+            time.text <- levels(time.f)
+            data[,index.time] <- as.integer(time.f)
+        } else {
+            data[,index.time] <- time.num[time.f]
+        }
     }
 
     # sort data
@@ -703,6 +700,10 @@ panelview <- function(data, # a data frame (long-form)
     raw.time <- sort(unique(data[,index[2]]))
     N <- length(raw.id)
     TT <- length(raw.time)
+    time.code <- raw.time ## time values as stored in the data
+    if (!is.null(time.text)) {
+        raw.time <- time.text[raw.time]
+    }
 
     ## sample column alignment. Panel internals will index columns by
     ## sort(unique(unit_id)) (factor-level order). If the supplied sample
@@ -835,7 +836,8 @@ panelview <- function(data, # a data frame (long-form)
     
     if (dim(data)[1] != TT*N) { # unbalanced panel
         data[,index.id] <- as.numeric(as.factor(data[,index.id])) 
-        data[,index.time] <- as.numeric(as.factor(data[,index.time])) 
+        ## position on the full time axis: the selected units may all miss a period
+        data[,index.time] <- match(data[,index.time], time.code)
 
         if (!is.null(Yname)) {
             Y <- matrix(NA, TT, N)
@@ -872,7 +874,7 @@ panelview <- function(data, # a data frame (long-form)
     }
     else { # leave.gap == 1: balanced panel
         data[,index.id] <- as.numeric(as.factor(data[,index.id]))
-        data[,index.time] <- as.numeric(as.factor(data[,index.time]))
+        data[,index.time] <- match(data[,index.time], time.code)
 
         M <- matrix(0, TT, N)
         for (i in 1:dim(data)[1]) {
@@ -1319,6 +1321,9 @@ else if (leave.gap == 1) {
     ## periods to show
     if (length(xlim) != 0) {
         show <- which(time>=xlim[1] & time<=xlim[2])
+        if (length(show) == 0) {
+            stop("No time period lies within \"xlim\".")
+        }
     } else {
         show <- 1:length(time)
     }     

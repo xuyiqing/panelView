@@ -32,12 +32,12 @@
 
         ## cat(N)
 
-        units <- rep(rev(1:N), each = TT)
-        period <- rep(1:TT, N)
+        units <- rep(rev(1:N), each = nT)
+        period <- rep(1:nT, N)
 
 
         ## replicate data
-        m <- as.matrix(obs.missing[show,])
+        m <- obs.missing[show, , drop = FALSE]
         all <- unique(na.omit(c(m)))
 
         col <- breaks <- label <- NULL 
@@ -197,7 +197,7 @@
                     tr.seq <- dataT0[,"id"]
                     missing.seq <- c(tr.seq, co.seq)
 
-                    m <- as.matrix(m[,missing.seq])
+                    m <- m[, missing.seq, drop = FALSE]
                     id <- id[missing.seq]
                     ## Keep the sample column ordering in sync with m:
                     ## by.timing reshuffles units, and the sample matrix was

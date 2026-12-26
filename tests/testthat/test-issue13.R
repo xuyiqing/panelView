@@ -105,3 +105,28 @@ test_that("1 ~ X shows missing values of X instead of stopping", {
     expect_equal(cells(pv(1 ~ X1, data = d, index = ix, ignore.treat = TRUE), "-200"), 5)
     expect_equal(cells(pv(1 ~ X1 + D, data = d, index = ix, ignore.treat = TRUE), "-200"), 5)
 })
+
+# --- xlim ------------------------------------------------------------------
+
+test_that("xlim works for treat and missing plots", {
+    for (ty in c("treat", "missing")) {
+        full <- pv(turnout ~ policy_edr, data = turnout, index = c("abb", "year"), type = ty)
+        p <- pv(turnout ~ policy_edr, data = turnout, index = c("abb", "year"),
+                type = ty, xlim = c(1960, 2000))
+        years <- sort(unique(turnout$year))
+        keep <- which(years >= 1960 & years <= 2000)
+        expect_equal(x_labels(p), as.character(years[keep]))
+        want <- full$data[full$data$period %in% keep, ]
+        expect_equal(p$data$units, want$units)
+        expect_equal(p$data$period, match(want$period, keep))
+        expect_equal(as.character(p$data$res), as.character(want$res))
+    }
+})
+
+test_that("xlim: one period, by.timing, and an empty window", {
+    ix <- c("id", "time")
+    p <- pv(Y ~ D, data = simdata, index = ix, xlim = c(12, 12), by.timing = TRUE)
+    expect_equal(nrow(p$data), length(unique(simdata$id)))
+    expect_equal(cells(p, "1"), sum(simdata$D[simdata$time == 12]))
+    expect_error(pv(Y ~ D, data = simdata, index = ix, xlim = c(500, 600)), "xlim")
+})

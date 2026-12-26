@@ -1303,6 +1303,9 @@ else if (leave.gap == 1) {
     ## periods to show
     if (length(xlim) != 0) {
         show <- which(time>=xlim[1] & time<=xlim[2])
+        if (length(show) == 0) {
+            stop("No time period lies within \"xlim\".")
+        }
     } else {
         show <- 1:length(time)
     }     

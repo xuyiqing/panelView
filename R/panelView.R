@@ -112,6 +112,11 @@ panelview <- function(data, # a data frame (long-form)
     if (type == "graph")     type <- "network"
     if (type == "singleton") type <- "network"
 
+    ## a bivariate plot of the means can use every unit
+    if (type == "bivariate" && is.null(display.all)) {
+        display.all <- by.unit == FALSE
+    }
+
     ## number of units
     N0 <- length(unique(data[, index[1]]))
     if (type != "network") {

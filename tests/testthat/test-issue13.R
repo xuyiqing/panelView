@@ -229,3 +229,22 @@ test_that("type = \"raw\" runs with more than 500 units, as \"outcome\" does", {
     b <- pv(Y ~ D, data = d, index = c("id", "time"), type = "raw")
     expect_equal(b$data, a$data)
 })
+
+test_that("bivariate means use all units by default", {
+    d <- big_panel(600)
+    set.seed(1)
+    h <- d[-sample(nrow(d), 300), ]
+    for (x in list(d, h)) {
+        p <- pv(Y ~ D, data = x, index = c("id", "time"), type = "bivariate")
+        expect_equal(p$data$treatment, as.numeric(tapply(x$D, x$time, mean)))
+        expect_equal(p$data$outcome, as.numeric(tapply(x$Y, x$time, mean)))
+    }
+    p <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate",
+            collapse.history = FALSE)
+    expect_equal(p$data$treatment, as.numeric(tapply(d$D, d$time, mean)))
+    pdf(NULL)
+    expect_message(panelview(Y ~ D, data = d, index = c("id", "time"),
+                             type = "bivariate", display.all = FALSE),
+                   "randomly select 500 units")
+    dev.off()
+})

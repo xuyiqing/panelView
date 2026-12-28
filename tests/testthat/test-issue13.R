@@ -198,3 +198,34 @@ test_that("the help page states the coded treat.type cutoff and axis.lab values"
     expect_no_match(txt, "none\\W*: no labels")
     expect_match(txt, "off\\W*: no labels")
 })
+
+# --- bivariate: more than 500 units --------------------------------------
+
+big_panel <- function(n) {
+    set.seed(1)
+    d <- expand.grid(time = 1:10, id = 1:n)
+    d$D <- as.integer(d$id <= n * 0.1 & d$time > 5)
+    d$Y <- rnorm(nrow(d)) + d$D
+    d
+}
+
+test_that("bivariate does not collapse treatment histories with more than 500 units", {
+    d <- big_panel(600)
+    for (ty in c("bivariate", "bivar")) {
+        p <- pv(Y ~ D, data = d, index = c("id", "time"), type = ty)
+        expect_equal(p$data$treatment[1:5], rep(0, 5))
+        ## the tolerance allows for a random sample of 500 units
+        expect_true(all(abs(p$data$treatment[6:10] - 0.1) < 0.03))
+    }
+    set.seed(1)
+    h <- d[-sample(nrow(d), 300), ]
+    p <- pv(Y ~ D, data = h, index = c("id", "time"), type = "bivariate")
+    expect_true(all(abs(p$data$treatment[6:10] - 0.1) < 0.03))
+})
+
+test_that("type = \"raw\" runs with more than 500 units, as \"outcome\" does", {
+    d <- big_panel(600)
+    a <- pv(Y ~ D, data = d, index = c("id", "time"), type = "outcome")
+    b <- pv(Y ~ D, data = d, index = c("id", "time"), type = "raw")
+    expect_equal(b$data, a$data)
+})

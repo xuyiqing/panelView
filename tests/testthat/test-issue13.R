@@ -248,3 +248,18 @@ test_that("bivariate means use all units by default", {
                    "randomly select 500 units")
     dev.off()
 })
+
+test_that("bivariate ignores collapse.history = TRUE with a warning", {
+    for (n in c(100, 600)) {
+        d <- big_panel(n)
+        a <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate")
+        b <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate",
+                collapse.history = TRUE)
+        expect_equal(b$data, a$data)
+        pdf(NULL)
+        expect_warning(panelview(Y ~ D, data = d, index = c("id", "time"),
+                                 type = "bivariate", collapse.history = TRUE),
+                       "collapse.history")
+        dev.off()
+    }
+})

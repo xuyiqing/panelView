@@ -117,6 +117,11 @@ panelview <- function(data, # a data frame (long-form)
         display.all <- by.unit == FALSE
     }
 
+    if (type == "bivariate" && isTRUE(as.logical(collapse.history))) {
+        warning("option \"collapse.history\" is not allowed with \"type = 'bivariate'\". Ignored.")
+        collapse.history <- FALSE
+    }
+
     ## number of units
     N0 <- length(unique(data[, index[1]]))
     if (type != "network") {

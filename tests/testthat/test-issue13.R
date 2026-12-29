@@ -198,3 +198,106 @@ test_that("the help page states the coded treat.type cutoff and axis.lab values"
     expect_no_match(txt, "none\\W*: no labels")
     expect_match(txt, "off\\W*: no labels")
 })
+
+# --- bivariate: more than 500 units --------------------------------------
+
+big_panel <- function(n) {
+    set.seed(1)
+    d <- expand.grid(time = 1:10, id = 1:n)
+    d$D <- as.integer(d$id <= n * 0.1 & d$time > 5)
+    d$Y <- rnorm(nrow(d)) + d$D
+    d
+}
+
+test_that("bivariate does not collapse treatment histories with more than 500 units", {
+    d <- big_panel(600)
+    for (ty in c("bivariate", "bivar")) {
+        p <- pv(Y ~ D, data = d, index = c("id", "time"), type = ty)
+        expect_equal(p$data$treatment[1:5], rep(0, 5))
+        ## the tolerance allows for a random sample of 500 units
+        expect_true(all(abs(p$data$treatment[6:10] - 0.1) < 0.03))
+    }
+    set.seed(1)
+    h <- d[-sample(nrow(d), 300), ]
+    p <- pv(Y ~ D, data = h, index = c("id", "time"), type = "bivariate")
+    expect_true(all(abs(p$data$treatment[6:10] - 0.1) < 0.03))
+})
+
+test_that("type = \"raw\" runs with more than 500 units, as \"outcome\" does", {
+    d <- big_panel(600)
+    a <- pv(Y ~ D, data = d, index = c("id", "time"), type = "outcome")
+    b <- pv(Y ~ D, data = d, index = c("id", "time"), type = "raw")
+    expect_equal(b$data, a$data)
+})
+
+test_that("bivariate means use all units by default", {
+    d <- big_panel(600)
+    set.seed(1)
+    h <- d[-sample(nrow(d), 300), ]
+    for (x in list(d, h)) {
+        p <- pv(Y ~ D, data = x, index = c("id", "time"), type = "bivariate")
+        expect_equal(p$data$treatment, as.numeric(tapply(x$D, x$time, mean)))
+        expect_equal(p$data$outcome, as.numeric(tapply(x$Y, x$time, mean)))
+    }
+    p <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate",
+            collapse.history = FALSE)
+    expect_equal(p$data$treatment, as.numeric(tapply(d$D, d$time, mean)))
+    pdf(NULL)
+    expect_message(panelview(Y ~ D, data = d, index = c("id", "time"),
+                             type = "bivariate", display.all = FALSE),
+                   "randomly select 500 units")
+    dev.off()
+})
+
+test_that("bivariate ignores collapse.history = TRUE with a warning", {
+    for (n in c(100, 600)) {
+        d <- big_panel(n)
+        a <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate")
+        b <- pv(Y ~ D, data = d, index = c("id", "time"), type = "bivariate",
+                collapse.history = TRUE)
+        expect_equal(b$data, a$data)
+        pdf(NULL)
+        expect_warning(panelview(Y ~ D, data = d, index = c("id", "time"),
+                                 type = "bivariate", collapse.history = TRUE),
+                       "collapse.history")
+        dev.off()
+    }
+})
+
+# --- missing values: more than 500 units ---------------------------------
+
+test_that("plots of missing values run with more than 500 units", {
+    d <- big_panel(600)
+    set.seed(1)
+    h <- d[-sample(nrow(d), 300), ]
+    y <- d
+    y$Y[sample(nrow(y), 300)] <- NA
+    ix <- c("id", "time")
+    for (x in list(d, h, y)) for (gap in c(FALSE, TRUE)) {
+        full <- 6000 - sum(!is.na(x$Y))
+        for (args in list(list(Y ~ D, type = "missing"), list(Y ~ D, type = "miss"),
+                          list(Y ~ 1), list(Y ~ D, ignore.treat = TRUE))) {
+            args <- c(list(x), args, list(index = ix, leave.gap = gap))
+            p <- do.call(pv, args)
+            expect_equal(nrow(p$data), 5000)
+            q <- do.call(pv, c(args, display.all = TRUE))
+            expect_equal(nrow(q$data), 6000)
+            expect_equal(cells(q, -200), full)
+        }
+    }
+})
+
+test_that("plots of missing values ignore collapse.history = TRUE with a warning", {
+    for (n in c(100, 600)) {
+        d <- big_panel(n)[-(1:3), ]
+        ix <- c("id", "time")
+        a <- pv(Y ~ D, data = d, index = ix, type = "missing")
+        b <- pv(Y ~ D, data = d, index = ix, type = "missing", collapse.history = TRUE)
+        expect_equal(b$data, a$data)
+        pdf(NULL)
+        expect_warning(panelview(Y ~ D, data = d, index = ix, type = "missing",
+                                 collapse.history = TRUE), "collapse.history")
+        expect_no_warning(panelview(Y ~ D, data = d, index = ix, type = "missing"))
+        dev.off()
+    }
+})

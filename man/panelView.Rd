@@ -76,7 +76,7 @@
   \item{style}{a string vector to set line/connected line/bar styles for the outcome and treatment variables.}
   \item{lwd}{a numeric value (pt) specifying the line width when plotting time series of treatment and outcome variables.}
   \item{leave.gap}{a logical flag indicating whether to keep time gaps as  white bars if time is not evenly distributed (possibly due to missing data). Default value is \code{leave.gap = FALSE}.}
-  \item{display.all}{a logical flag indicating whether to show all units if the number of units is more than 500, otherwise we randomly select 500 units to present.}
+  \item{display.all}{a logical flag indicating whether to show all units if the number of units is more than 500, otherwise we randomly select 500 units to present. By default, a "bivariate" plot with \code{by.unit = FALSE} averages over all units; set \code{display.all = FALSE} to average over 500 randomly selected units.}
   \item{by.cohort}{a logical flag indicating whether to plot the average outcome lines based on unique treatment histories in an "outcome" plot.}
   \item{collapse.history}{a logical flag indicating whether to collapse units by treat history in a "treat"" plot.}
   \item{report.missing}{a logical flag indicating whether to report missingness in the included variables.}

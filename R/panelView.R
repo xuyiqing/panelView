@@ -102,9 +102,31 @@ panelview <- function(data, # a data frame (long-form)
 
 
 
+    ## normalize type argument (supports partial matching and backward-compatible aliases)
+    type <- match.arg(type, c("treat", "missing", "miss", "outcome", "raw",
+                               "bivariate", "bivar", "network", "graph", "singleton"))
+    if (type == "miss")      type <- "missing"
+    if (type == "bivar")     type <- "bivariate"
+    if (type == "raw")       type <- "outcome"
+    ## "graph" and "singleton" are backward-compatible aliases for "network"
+    if (type == "graph")     type <- "network"
+    if (type == "singleton") type <- "network"
+
+    ## a bivariate plot of the means can use every unit
+    if (type == "bivariate" && is.null(display.all)) {
+        display.all <- by.unit == FALSE
+    }
+
+    if (type == "bivariate" && isTRUE(as.logical(collapse.history))) {
+        warning("option \"collapse.history\" is not allowed with \"type = 'bivariate'\". Ignored.")
+        collapse.history <- FALSE
+    }
+
+    collapse.asked <- !is.null(collapse.history) ## set by the user, not by default
+
     ## number of units
     N0 <- length(unique(data[, index[1]]))
-    if (!type %in% c("network", "graph", "singleton")) { ## "graph"/"singleton" not yet resolved
+    if (type != "network") {
     if (N0 <= 500) {
         if (is.null(collapse.history)) {
             collapse.history <- FALSE
@@ -119,7 +141,8 @@ panelview <- function(data, # a data frame (long-form)
             }
         } else { # collapse.history not specified
             if (is.null(display.all)) { # display.all not specified
-                if (type != "outcome") { # type != "outcome" sss
+                ## these plots show or average units, not treatment histories
+                if (!type %in% c("outcome", "bivariate")) {
                     collapse.history <- TRUE
                     display.all <- FALSE
                 } else {
@@ -133,16 +156,6 @@ panelview <- function(data, # a data frame (long-form)
     }
     }
     
-
-    ## normalize type argument (supports partial matching and backward-compatible aliases)
-    type <- match.arg(type, c("treat", "missing", "miss", "outcome", "raw",
-                               "bivariate", "bivar", "network", "graph", "singleton"))
-    if (type == "miss")      type <- "missing"
-    if (type == "bivar")     type <- "bivariate"
-    if (type == "raw")       type <- "outcome"
-    ## "graph" and "singleton" are backward-compatible aliases for "network"
-    if (type == "graph")     type <- "network"
-    if (type == "singleton") type <- "network"
 
     if (type == "network") {
         ## igraph availability check
@@ -901,6 +914,14 @@ panelview <- function(data, # a data frame (long-form)
     }
 
     ## (network type exits early, before reaching this point)
+
+    ## a plot of missing values has no treatment histories to collapse
+    if (ignore.treat == 1 && collapse.history == TRUE) {
+        if (collapse.asked) {
+            warning("option \"collapse.history\" is not allowed in a plot of missing values. Ignored.")
+        }
+        collapse.history <- FALSE
+    }
 
     if (collapse.history == TRUE) {
 

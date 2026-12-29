@@ -122,6 +122,8 @@ panelview <- function(data, # a data frame (long-form)
         collapse.history <- FALSE
     }
 
+    collapse.asked <- !is.null(collapse.history) ## set by the user, not by default
+
     ## number of units
     N0 <- length(unique(data[, index[1]]))
     if (type != "network") {
@@ -912,6 +914,14 @@ panelview <- function(data, # a data frame (long-form)
     }
 
     ## (network type exits early, before reaching this point)
+
+    ## a plot of missing values has no treatment histories to collapse
+    if (ignore.treat == 1 && collapse.history == TRUE) {
+        if (collapse.asked) {
+            warning("option \"collapse.history\" is not allowed in a plot of missing values. Ignored.")
+        }
+        collapse.history <- FALSE
+    }
 
     if (collapse.history == TRUE) {
 

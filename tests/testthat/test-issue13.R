@@ -263,3 +263,41 @@ test_that("bivariate ignores collapse.history = TRUE with a warning", {
         dev.off()
     }
 })
+
+# --- missing values: more than 500 units ---------------------------------
+
+test_that("plots of missing values run with more than 500 units", {
+    d <- big_panel(600)
+    set.seed(1)
+    h <- d[-sample(nrow(d), 300), ]
+    y <- d
+    y$Y[sample(nrow(y), 300)] <- NA
+    ix <- c("id", "time")
+    for (x in list(d, h, y)) for (gap in c(FALSE, TRUE)) {
+        full <- 6000 - sum(!is.na(x$Y))
+        for (args in list(list(Y ~ D, type = "missing"), list(Y ~ D, type = "miss"),
+                          list(Y ~ 1), list(Y ~ D, ignore.treat = TRUE))) {
+            args <- c(list(x), args, list(index = ix, leave.gap = gap))
+            p <- do.call(pv, args)
+            expect_equal(nrow(p$data), 5000)
+            q <- do.call(pv, c(args, display.all = TRUE))
+            expect_equal(nrow(q$data), 6000)
+            expect_equal(cells(q, -200), full)
+        }
+    }
+})
+
+test_that("plots of missing values ignore collapse.history = TRUE with a warning", {
+    for (n in c(100, 600)) {
+        d <- big_panel(n)[-(1:3), ]
+        ix <- c("id", "time")
+        a <- pv(Y ~ D, data = d, index = ix, type = "missing")
+        b <- pv(Y ~ D, data = d, index = ix, type = "missing", collapse.history = TRUE)
+        expect_equal(b$data, a$data)
+        pdf(NULL)
+        expect_warning(panelview(Y ~ D, data = d, index = ix, type = "missing",
+                                 collapse.history = TRUE), "collapse.history")
+        expect_no_warning(panelview(Y ~ D, data = d, index = ix, type = "missing"))
+        dev.off()
+    }
+})

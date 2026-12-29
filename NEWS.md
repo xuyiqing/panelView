@@ -11,6 +11,9 @@
   lines now average over all units; `display.all = FALSE` averages over 500
   random units. `collapse.history = TRUE` is ignored with a warning.
 * `type = "raw"` no longer stops with an error with more than 500 units.
+* `type = "missing"`, or `ignore.treat = TRUE`, no longer stops with an error
+  with more than 500 units. It shows 500 random units, or all of them with
+  `display.all = TRUE`. `collapse.history = TRUE` is ignored with a warning.
 * `panelview(1 ~ D, ...)` now shows the treatment. `1 ~ X` with
   `type = "missing"` or `ignore.treat = TRUE` shows the missing values of `X`.
 * `xlim` works with `type = "treat"` and `type = "missing"`.
